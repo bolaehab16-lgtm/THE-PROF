@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بولا إيهاب | بطاقة NFC الرقمية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --bg-canvas: #070b12;
+            --bg-card: #0c1320;
+            --bg-row: #111b2d;
+            --accent-cyan: #00f0ff;
+            --accent-emerald: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            background-color: var(--bg-canvas);
+            color: #f1f5f9;
+            font-family: 'Cairo', sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .ambient-glow {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                radial-gradient(circle at 50% 10%, rgba(0, 240, 255, 0.09), transparent 45%),
+                radial-gradient(circle at 80% 85%, rgba(16, 185, 129, 0.07), transparent 45%);
+        }
+
+        #matrixCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.14;
+        }
+
+        .card-shell {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 430px;
+            background: rgba(12, 19, 32, 0.94);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 240, 255, 0.06);
+        }
+
+        .item-row {
+            background: rgba(17, 27, 45, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .item-row:hover {
+            border-color: rgba(0, 240, 255, 0.38);
+            background: rgba(20, 32, 54, 0.96);
+        }
+
+        .item-row:active {
+            transform: scale(0.99);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="ambient-glow"></div>
+    <canvas id="matrixCanvas" width="1536" height="695"></canvas>
+
+    <!-- Main Single-Column Mobile-First NFC Card -->
+    <main class="card-shell rounded-3xl overflow-hidden">
+        <!-- 1. Top Header Banner (150px height) -->
+        <header class="relative h-[150px] w-full bg-gradient-to-br from-[#081326] via-[#0c1d36] to-[#071822] border-b border-slate-800 overflow-hidden">
+            <svg id="defaultBannerSvg" class="w-full h-full object-cover" viewBox="0 0 430 150" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                    <pattern id="cyberGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+                        <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#00f0ff" stroke-opacity="0.06" stroke-width="1"></path>
+                    </pattern>
+                </defs>
+                <rect width="430" height="150" fill="url(#cyberGrid)"></rect>
+
+                <path d="M0 36 H82 L106 60 H156" stroke="#00f0ff" stroke-opacity="0.28" stroke-width="1.3"></path>
+                <path d="M430 42 H346 L322 66 H274" stroke="#10b981" stroke-opacity="0.28" stroke-width="1.3"></path>
+                <path d="M24 116 H96 L118 94" stroke="#10b981" stroke-opacity="0.22" stroke-width="1.2"></path>
+                <path d="M406 114 H334 L312 92" stroke="#00f0ff" stroke-opacity="0.22" stroke-width="1.2"></path>
+
+                <line x1="82" y1="36" x2="156" y2="60" stroke="#00f0ff" stroke-opacity="0.2" stroke-width="1"></line>
+                <line x1="156" y1="60" x2="215" y2="34" stroke="#10b981" stroke-opacity="0.24" stroke-width="1"></line>
+                <line x1="215" y1="34" x2="274" y2="66" stroke="#00f0ff" stroke-opacity="0.2" stroke-width="1"></line>
+                <line x1="274" y1="66" x2="346" y2="42" stroke="#10b981" stroke-opacity="0.22" stroke-width="1"></line>
+
+                <path d="M215 24 L231 30.5 V44 C231 53.5 224.2 61.5 215 64 C205.8 61.5 199 53.5 199 44 V30.5 L215 24 Z" fill="#09182b" stroke="#00f0ff" stroke-opacity="0.65" stroke-width="1.5"></path>
+                <circle cx="215" cy="43" r="3.5" fill="#10b981"></circle>
+
+                <circle cx="82" cy="36" r="3" fill="#00f0ff" fill-opacity="0.8"></circle>
+                <circle cx="156" cy="60" r="3" fill="#10b981" fill-opacity="0.8"></circle>
+                <circle cx="274" cy="66" r="3" fill="#00f0ff" fill-opacity="0.8"></circle>
+                <circle cx="346" cy="42" r="3" fill="#10b981" fill-opacity="0.8"></circle>
+
+                <text x="16" y="22" fill="#00f0ff" fill-opacity="0.55" font-family="JetBrains Mono, monospace" font-size="10">AI // CYBERSEC</text>
+                <text x="414" y="22" text-anchor="end" fill="#10b981" fill-opacity="0.55" font-family="JetBrains Mono, monospace" font-size="10">NFC READY</text>
+            </svg>
+
+            <img id="coverImg" src="" alt="صورة الغلاف" class="hidden w-full h-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-[#0c1320]/90 via-transparent to-black/20 pointer-events-none"></div>
+
+            <!-- Owner-Only Banner Controls -->
+            <div id="ownerBannerControls" class="absolute top-3 left-3 items-center gap-1.5 hidden">
+                <button type="button" onclick="document.getElementById('coverFileInput').click()" class="px-2.5 py-1 rounded-lg bg-slate-950/85 hover:bg-slate-900 border border-slate-700/80 text-slate-200 text-xs font-semibold backdrop-blur-sm transition">
+                    تغيير الغلاف
+                </button>
+                <button type="button" onclick="resetCoverImage()" title="استعادة الخلفية الافتراضية" class="px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-slate-900 border border-slate-700/80 text-slate-400 hover:text-slate-200 text-xs font-semibold backdrop-blur-sm transition">
+                    افتراضي
+                </button>
+            </div>
+
+            <!-- Lock / Owner Status Pill -->
+            <button type="button" id="lockStatusPill" onclick="handleLockPillClick()" title="حالة القفل / فتح تحكم المالك" class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-slate-950/85 hover:bg-slate-900 border border-amber-500/40 text-amber-300 font-code text-[10px] font-bold backdrop-blur-sm transition">PIN LOCKED</button>
+
+            <input type="file" id="coverFileInput" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'cover')">
+        </header>
+
+        <!-- 2. Profile Section -->
+        <section class="px-5 pb-6">
+            <div class="-mt-12 mb-3 flex justify-center">
+                <div class="relative w-24 h-24 rounded-full p-[2.5px] bg-gradient-to-tr from-[#10b981] to-[#00f0ff] shadow-lg">
+                    <div class="w-full h-full rounded-full bg-[#09111e] overflow-hidden flex items-center justify-center">
+                        <img id="avatarImg" src="data:image/jpeg;base64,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" alt="بولا إيهاب" class="w-full h-full object-cover">
+                        <button type="button" id="avatarFallback" onclick="handleAvatarFallbackClick()" class="w-full h-full flex flex-col items-center justify-center text-center select-none cursor-pointer hidden">
+                            <span class="font-code text-lg font-bold text-[#00f0ff]" dir="ltr">&lt;BE/&gt;</span>
+                            <span class="font-code text-[9px] text-emerald-400 mt-0.5" dir="ltr">AI_SEC</span>
+                        </button>
+                    </div>
+
+                    <!-- Owner-Only Camera Button -->
+                    <button type="button" id="ownerAvatarBtn" onclick="document.getElementById('avatarFileInput').click()" aria-label="رفع صورة شخصية" title="رفع صورة شخصية" class="-bottom-1 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full bg-slate-900 hover:bg-slate-800 border border-[#00f0ff]/60 text-[#00f0ff] items-center justify-center shadow transition absolute hidden">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                            <circle cx="12" cy="13" r="3"></circle>
+                        </svg>
+                    </button>
+                    <input type="file" id="avatarFileInput" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'avatar')">
+                </div>
+            </div>
+
+            <div class="text-center space-y-1.5">
+                <h1 id="profileName" class="text-2xl font-extrabold text-white tracking-tight">THEPROF💜البروفيسور</h1>
+                <p id="profileBio" class="text-xs sm:text-sm text-slate-300 leading-relaxed">طالب حاسبات وذكاء اصطناعي</p>
+                <div class="pt-1 flex items-center justify-center gap-2">
+                    <button type="button" onclick="openQrModal()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-[11px] text-cyan-300 font-semibold transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+                        </svg>
+                        <span>مشاركة QR</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. Action Buttons Row (Public View: Save VCF + QR Share) -->
+            <div id="publicActionRow" class="mt-5 grid-cols-2 gap-2.5 grid">
+                <button type="button" onclick="downloadVcf()" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#00f0ff] to-[#10b981] hover:brightness-105 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-[0.98]">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+                    </svg>
+                    <span>حفظ جهة الاتصال (VCF)</span>
+                </button>
+
+                <button type="button" onclick="openQrModal()" class="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-slate-100 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                    <svg class="w-4 h-4 text-[#00f0ff] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+                    </svg>
+                    <span>رمز QR</span>
+                </button>
+            </div>
+
+            <!-- 3b. Owner Action Buttons Row (Unlocked Mode Only) -->
+            <div id="ownerActionRow" class="mt-5 grid-cols-3 gap-2 hidden">
+                <button type="button" onclick="downloadVcf()" class="py-2.5 px-2 rounded-xl bg-gradient-to-r from-[#00f0ff] to-[#10b981] hover:brightness-105 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1 shadow transition active:scale-[0.98]">
+                    <span>حفظ VCF</span>
+                </button>
+
+                <button type="button" onclick="openEditModal()" class="py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-slate-100 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-[0.98]">
+                    <span>تخصيص</span>
+                </button>
+
+                <button type="button" onclick="exportHtmlFile()" class="py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-[0.98]">
+                    <span>تصدير HTML</span>
+                </button>
+            </div>
+
+            <!-- 4. Payments Section -->
+            <div class="mt-6">
+                <div class="flex items-center justify-between mb-2.5 px-0.5">
+                    <h2 class="text-xs font-bold text-slate-300">الدفع والتحويل الفوري</h2>
+                    <span class="font-code text-[10px] text-slate-500" dir="ltr">PAYMENTS</span>
+                </div>
+
+                <div class="space-y-2.5">
+                    <!-- InstaPay -->
+                    <div class="item-row rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                        <a id="instapayLink" href="https://ipn.eg/S/bolaehab17/instapay/4Mnzxz" target="_blank" rel="noopener noreferrer" onclick="handleInstapayClick(event)" class="flex items-center gap-3 min-w-0 flex-1">
+                            <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center shrink-0 p-1 shadow-sm">
+                                <svg viewBox="0 0 100 100" class="w-full h-full">
+                                    <polygon points="18,22 27,22 24.5,30 15.5,30" fill="#54236C"></polygon>
+                                    <polygon points="14,34 23,34 17,58 8,58" fill="#54236C"></polygon>
+                                    <polygon points="28,22 36,22 44,40 29,58 21,58 36,40" fill="#F7941D" opacity="0.88"></polygon>
+                                    <polygon points="38,22 47,22 55,40 40,58 31,58 46,40" fill="#F15A24"></polygon>
+                                    <path d="M58,22 H80 C89,22 93,27.5 91,35.5 C89,43.5 82,48 73,48 H60 L57.5,58 H48.5 L58,22 Z M65.5,29.5 L63,40.5 H73 C77.5,40.5 81,38.2 82,34.8 C83,31.5 80.8,29.5 76.2,29.5 H65.5 Z" fill="#6E3B8A"></path>
+                                    <text x="50" y="76" text-anchor="middle" fill="#54236C" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-style="italic" font-size="14" dir="ltr">INSTAPAY</text>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-white">إنستاباي <span class="font-code text-[10px] text-purple-300">(InstaPay)</span></div>
+                                <div id="instapayDisplay" class="font-code text-xs text-cyan-300 truncate mt-0.5" dir="ltr">bolaehab17@instapay</div>
+                            </div>
+                        </a>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="copyValue('instapay')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                                نسخ
+                            </button>
+                            <a id="instapayOpenBtn" href="https://ipn.eg/S/bolaehab17/instapay/4Mnzxz" target="_blank" rel="noopener noreferrer" onclick="handleInstapayClick(event)" class="px-2.5 py-1.5 rounded-lg bg-purple-600/25 hover:bg-purple-600/40 border border-purple-400/40 text-xs font-bold text-purple-200 transition">
+                                فتح
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Vodafone Cash -->
+                    <div class="item-row rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                        <button type="button" onclick="openVodafoneModal()" class="flex items-center gap-3 min-w-0 flex-1 text-right">
+                            <div class="w-11 h-11 rounded-xl bg-[#E60000] flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
+                                <svg viewBox="0 0 100 100" class="w-full h-full">
+                                    <rect width="100" height="100" fill="#E60000"></rect>
+                                    <path fill-rule="evenodd" clip-rule="evenodd" d="M50 18C32.3 18 18 32.3 18 50C18 67.7 32.3 82 50 82C67.7 82 82 67.7 82 50C82 35.8 72.6 23.8 59.6 19.8C51.6 23 46 30.8 46 39.8C46 40.3 46.03 40.8 46.1 41.3C47.4 40.9 48.8 40.7 50.2 40.7C58.1 40.7 64.5 47.1 64.5 55C64.5 62.9 58.1 69.3 50.2 69.3C41.4 69.3 34.5 62 34.5 52.6C34.5 38.8 43.7 26.5 56 20.9C54 20.4 52 18 50 18Z" fill="#FFFFFF"></path>
+                                    <path d="M60.5 19.9C45.2 22.7 34.3 36 34.3 51.6C34.3 62.1 42 69.7 51.3 69.7C59.9 69.7 66.2 63.5 66.2 55.2C66.2 47.2 60 41 52 41C49.8 41 47.8 41.5 46.1 42.3C45.8 40.6 45.7 38.8 46 36.9C47 29.3 52.7 23 60.5 19.9Z" fill="#E60000"></path>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-white">فودافون كاش <span class="font-code text-[10px] text-red-300">(Vodafone Cash)</span></div>
+                                <div id="vodafoneDisplay" class="font-code text-xs text-cyan-300 truncate mt-0.5" dir="ltr">01032001778</div>
+                            </div>
+                        </button>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="copyValue('vodafone')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                                نسخ
+                            </button>
+                            <button type="button" onclick="openVodafoneModal()" class="px-2.5 py-1.5 rounded-lg bg-red-600/25 hover:bg-red-600/40 border border-red-400/40 text-xs font-bold text-red-200 transition">
+                                تحويل
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Social & Contact Section -->
+            <div class="mt-6">
+                <div class="flex items-center justify-between mb-2.5 px-0.5">
+                    <h2 class="text-xs font-bold text-slate-300">التواصل والمنصات</h2>
+                    <span class="font-code text-[10px] text-slate-500" dir="ltr">CHANNELS</span>
+                </div>
+
+                <div class="space-y-2.5">
+                    <!-- Gmail -->
+                    <div class="item-row rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                        <a id="gmailLink" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=bolaehab16%40gmail.com" target="_blank" rel="noopener noreferrer" onclick="handleExternalLinkClick(event, this.href)" class="flex items-center gap-3 min-w-0 flex-1">
+                            <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center shrink-0 p-2 shadow-sm">
+                                <svg viewBox="0 0 24 24" class="w-full h-full">
+                                    <path fill="#EA4335" d="M12 12.7L.1 3h23.8L12 12.7z"></path>
+                                    <path fill="#34A853" d="M19.5 21H24V4.9l-4.5 3.6V21z"></path>
+                                    <path fill="#4285F4" d="M0 21h4.5V8.5L0 4.9V21z"></path>
+                                    <path fill="#FBBC05" d="M19.5 8.5L24 4.9V4c0-1.1-.9-2-2-2h-.5L12 9.7 2.5 2H2C.9 2 0 2.9 0 4v.9l4.5 3.6L12 14.6l7.5-6.1z"></path>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-white">البريد الإلكتروني <span class="font-code text-[10px] text-rose-300">(Gmail)</span></div>
+                                <div id="emailDisplay" class="font-code text-xs text-slate-300 truncate mt-0.5" dir="ltr">bolaehab16@gmail.com</div>
+                            </div>
+                        </a>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="copyValue('email')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                                نسخ
+                            </button>
+                            <a id="gmailComposeBtn" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=bolaehab16%40gmail.com" target="_blank" rel="noopener noreferrer" onclick="handleExternalLinkClick(event, this.href)" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-xs font-bold text-rose-200 transition">
+                                إرسال
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- WhatsApp -->
+                    <div class="item-row rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                        <a id="whatsappLink" href="https://wa.me/201032001778" target="_blank" rel="noopener noreferrer" onclick="handleExternalLinkClick(event, this.href)" class="flex items-center gap-3 min-w-0 flex-1">
+                            <div class="w-11 h-11 rounded-xl bg-[#25D366] flex items-center justify-center shrink-0 shadow-sm">
+                                <svg class="w-6 h-6 text-white" viewBox="0 0 32 32" fill="currentColor">
+                                    <path d="M16 3C8.8 3 3 8.8 3 16c0 2.3.6 4.5 1.7 6.5L3 29l6.7-1.7c1.9 1 4 1.6 6.3 1.6 7.2 0 13-5.8 13-13S23.2 3 16 3zm0 23.6c-2.1 0-4.1-.6-5.8-1.6l-.4-.2-4 1 1-3.9-.3-.4A10.6 10.6 0 015.4 16c0-5.8 4.8-10.6 10.6-10.6S26.6 10.2 26.6 16 21.8 26.6 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.6-1.6-.9-.8-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.6.1-.1.3-.4.5-.6.2-.2.2-.3.3-.5.1-.2.1-.4 0-.6-.1-.2-.7-1.7-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.1 3.1 1.3 3.3c.2.2 2.2 3.4 5.4 4.8.8.3 1.4.5 1.8.7.8.2 1.5.2 2 .1.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.4.2-1.5-.1-.1-.3-.2-.6-.4z"></path>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-white">واتساب <span class="font-code text-[10px] text-emerald-300">(WhatsApp)</span></div>
+                                <div id="whatsappDisplay" class="font-code text-xs text-slate-300 truncate mt-0.5" dir="ltr">+201032001778</div>
+                            </div>
+                        </a>
+                        <span class="text-slate-400 text-xs font-semibold shrink-0">فتح ←</span>
+                    </div>
+
+                    <!-- Instagram -->
+                    <div class="item-row rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                        <a id="instagramLink" href="https://instagram.com/eng.poulaehab" target="_blank" rel="noopener noreferrer" onclick="handleExternalLinkClick(event, this.href)" class="flex items-center gap-3 min-w-0 flex-1">
+                            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 shadow-sm" style="background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 65%, #285AEB 95%);">
+                                <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                                    <rect x="2.5" y="2.5" width="19" height="19" rx="5"></rect>
+                                    <circle cx="12" cy="12" r="4.2"></circle>
+                                    <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"></circle>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-white">إنستجرام <span class="font-code text-[10px] text-pink-300">(Instagram)</span></div>
+                                <div id="instagramDisplay" class="font-code text-xs text-slate-300 truncate mt-0.5" dir="ltr">@eng.poulaehab</div>
+                            </div>
+                        </a>
+                        <span class="text-slate-400 text-xs font-semibold shrink-0">فتح ←</span>
+                    </div>
+
+                    <!-- Facebook -->
+                    <div class="item-row rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                        <a id="facebookLink" href="https://www.facebook.com/share/1EM1qsxm7U/" target="_blank" rel="noopener noreferrer" onclick="handleExternalLinkClick(event, this.href)" class="flex items-center gap-3 min-w-0 flex-1">
+                            <div class="w-11 h-11 rounded-xl bg-[#1877F2] flex items-end justify-center shrink-0 overflow-hidden shadow-sm">
+                                <svg class="w-8 h-9 text-white translate-y-0.5" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M15.1 5.3H17V2.1A26 26 0 0 0 14.3 2c-2.7 0-4.6 1.7-4.6 4.7v2.6H6.6v3.6h3.1V22h3.7v-9.1h3.1l.5-3.6h-3.5V7c0-1 .3-1.7 1.6-1.7z"></path>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-white">فيسبوك <span class="font-code text-[10px] text-blue-300">(Facebook)</span></div>
+                                <div id="facebookDisplay" class="font-code text-xs text-slate-300 truncate mt-0.5" dir="ltr">share/1EM1qsxm7U</div>
+                            </div>
+                        </a>
+                        <span class="text-slate-400 text-xs font-semibold shrink-0">فتح ←</span>
+                    </div>
+
+                    <!-- TikTok -->
+                    <div class="item-row rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                        <a id="tiktokLink" href="https://tiktok.com/@bola.ehab_kadis" target="_blank" rel="noopener noreferrer" onclick="handleExternalLinkClick(event, this.href)" class="flex items-center gap-3 min-w-0 flex-1">
+                            <div class="w-11 h-11 rounded-xl bg-black border border-slate-700/80 flex items-center justify-center shrink-0 shadow-sm">
+                                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                                    <path d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 0 1-2.6 2.5c-1.4 0-2.6-1.2-2.6-2.6 0-1.7 1.7-3 3.4-2.5V9.7c-3.5-.5-6.5 2.2-6.5 5.6 0 3.3 2.8 5.7 5.7 5.7 3.1 0 5.7-2.6 5.7-5.7V9a7.4 7.4 0 0 0 4.3 1.4V7.3s-1.9.1-3.2-1.5z" fill="#25F4EE" transform="translate(-0.7, -0.5)"></path>
+                                    <path d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 0 1-2.6 2.5c-1.4 0-2.6-1.2-2.6-2.6 0-1.7 1.7-3 3.4-2.5V9.7c-3.5-.5-6.5 2.2-6.5 5.6 0 3.3 2.8 5.7 5.7 5.7 3.1 0 5.7-2.6 5.7-5.7V9a7.4 7.4 0 0 0 4.3 1.4V7.3s-1.9.1-3.2-1.5z" fill="#FE2C55" transform="translate(0.7, 0.5)"></path>
+                                    <path d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 0 1-2.6 2.5c-1.4 0-2.6-1.2-2.6-2.6 0-1.7 1.7-3 3.4-2.5V9.7c-3.5-.5-6.5 2.2-6.5 5.6 0 3.3 2.8 5.7 5.7 5.7 3.1 0 5.7-2.6 5.7-5.7V9a7.4 7.4 0 0 0 4.3 1.4V7.3s-1.9.1-3.2-1.5z" fill="#FFFFFF"></path>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-white">تيك توك <span class="font-code text-[10px] text-cyan-300">(TikTok)</span></div>
+                                <div id="tiktokDisplay" class="font-code text-xs text-slate-300 truncate mt-0.5" dir="ltr">@bola.ehab_kadis</div>
+                            </div>
+                        </a>
+                        <span class="text-slate-400 text-xs font-semibold shrink-0">فتح ←</span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-200 opacity-0 translate-y-3">
+        <div class="px-4 py-2 rounded-xl bg-slate-900/95 border border-[#00f0ff]/60 text-white text-xs font-bold shadow-xl backdrop-blur-md flex items-center gap-2">
+            <span class="text-[#10b981] font-code">✓</span>
+            <span id="toastText">تم حفظ التغييرات</span>
+        </div>
+    </div>
+
+    <!-- Owner PIN Unlock Modal -->
+    <div id="pinModal" class="fixed inset-0 z-50 items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden">
+        <div class="w-full max-w-xs rounded-3xl bg-[#0c1320] border border-amber-500/40 p-5 shadow-2xl text-center">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <h3 class="text-sm font-extrabold text-amber-300">رمز قفل المالك (PIN)</h3>
+                <button type="button" onclick="closeModal('pinModal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">✕</button>
+            </div>
+
+            <form onsubmit="verifyOwnerPin(event)" class="mt-4 space-y-3">
+                <p class="text-xs text-slate-400">أدخل رمز المالك لفتح وضع التخصيص والتصدير</p>
+                <input id="pinInput" type="password" inputmode="numeric" dir="ltr" placeholder="••••" required="" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 font-code text-center text-base tracking-widest text-white outline-none">
+                <p id="pinErrorText" class="text-[11px] text-rose-400 font-semibold hidden">الرمز السري غير صحيح</p>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition">
+                    فتح القفل
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Vodafone Cash Quick Transfer Modal -->
+    <div id="vodafoneModal" class="fixed inset-0 z-50 items-center justify-center p-4 bg-black/75 backdrop-blur-sm hidden">
+        <div class="w-full max-w-sm rounded-3xl bg-[#0c1320] border border-slate-700/80 p-5 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <h3 class="text-base font-extrabold text-white">فودافون كاش</h3>
+                <button type="button" onclick="closeModal('vodafoneModal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">✕</button>
+            </div>
+
+            <div class="mt-4 text-center">
+                <p class="text-xs text-slate-400 mb-1">رقم المحفظة</p>
+                <p id="modalVodafoneNumber" class="font-code text-base font-bold text-[#00f0ff] select-all" dir="ltr">01032001778</p>
+                <p id="modalVodafoneCode" class="font-code text-xs text-slate-400 mt-1 select-all" dir="ltr">*9*7*01032001778#</p>
+            </div>
+
+            <div class="mt-4 space-y-2">
+                <a id="modalVodafoneDial" href="tel:*9*7*01032001778%23" onclick="handleExternalLinkClick(event, this.href)" class="w-full py-2.5 px-4 rounded-xl bg-[#E60000] hover:bg-red-600 text-white font-bold text-xs flex items-center justify-center transition">
+                    فتح تطبيق الهاتف بكود التحويل
+                </a>
+                <button type="button" onclick="copyVodafoneCode()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-bold text-xs transition">
+                    نسخ كود التحويل (*9*7*...)
+                </button>
+                <button type="button" onclick="copyValue('vodafone')" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 font-semibold text-xs transition">
+                    نسخ رقم المحفظة فقط
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Code Modal -->
+    <div id="qrModal" class="fixed inset-0 z-50 items-center justify-center p-4 bg-black/75 backdrop-blur-sm hidden">
+        <div class="w-full max-w-sm rounded-3xl bg-[#0c1320] border border-slate-700/80 p-5 shadow-2xl text-center">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <h3 class="text-base font-extrabold text-white">رمز QR للبطاقة</h3>
+                <button type="button" onclick="closeModal('qrModal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">✕</button>
+            </div>
+
+            <div class="my-4 mx-auto w-44 h-44 rounded-2xl bg-white p-2.5 flex items-center justify-center">
+                <div id="qrCodeBox"></div>
+            </div>
+
+            <div class="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl p-2">
+                <input id="qrUrlInput" type="text" readonly="" dir="ltr" class="w-full bg-transparent font-code text-xs text-slate-300 outline-none px-1">
+                <button type="button" onclick="copyQrUrl()" class="px-3 py-1.5 rounded-lg bg-[#00f0ff] text-slate-950 font-extrabold text-xs shrink-0">نسخ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customize & Export Modal (Owner Only) -->
+    <div id="editModal" class="fixed inset-0 z-50 items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm hidden">
+        <div class="w-full max-w-md rounded-3xl bg-[#0c1320] border border-slate-700/80 p-5 max-h-[90vh] flex flex-col shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div>
+                    <h3 class="text-base font-extrabold text-white">تخصيص البطاقة وتصدير الملف</h3>
+                    <p class="text-[11px] text-slate-400">تحكم كامل في البيانات والصور والرمز السري والتصدير</p>
+                </div>
+                <button type="button" onclick="closeModal('editModal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">✕</button>
+            </div>
+
+            <form id="editForm" onsubmit="saveSettings(event)" class="overflow-y-auto space-y-3 py-4 text-right">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">الاسم</label>
+                    <input id="inputName" type="text" required="" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-[#00f0ff] text-xs text-white outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">النبذة التعريفية</label>
+                    <input id="inputBio" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-[#00f0ff] text-xs text-white outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">رقم الهاتف (VCF)</label>
+                        <input id="inputPhone" type="text" dir="ltr" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-[#00f0ff] font-code text-xs text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">واتساب (مع كود الدولة)</label>
+                        <input id="inputWhatsapp" type="text" dir="ltr" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-[#00f0ff] font-code text-xs text-white outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-purple-300 mb-1">حساب InstaPay</label>
+                        <input id="inputInstapay" type="text" dir="ltr" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-400 font-code text-xs text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-purple-300 mb-1">رابط الدفع (ipn.eg/S/...)</label>
+                        <input id="inputInstapayLink" type="url" dir="ltr" placeholder="https://ipn.eg/S/..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-400 font-code text-xs text-white outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-red-300 mb-1">رقم فودافون كاش</label>
+                        <input id="inputVodafone" type="text" dir="ltr" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-red-400 font-code text-xs text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-rose-300 mb-1">البريد الإلكتروني (Gmail)</label>
+                        <input id="inputEmail" type="email" dir="ltr" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-rose-400 font-code text-xs text-white outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">إنستجرام</label>
+                        <input id="inputInstagram" type="text" dir="ltr" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-[#00f0ff] font-code text-xs text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">فيسبوك</label>
+                        <input id="inputFacebook" type="text" dir="ltr" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-[#00f0ff] font-code text-xs text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">تيك توك</label>
+                        <input id="inputTiktok" type="text" dir="ltr" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-[#00f0ff] font-code text-xs text-white outline-none">
+                    </div>
+                </div>
+
+                <!-- Owner PIN & Lock Controls -->
+                <div class="p-3 rounded-2xl bg-slate-950/90 border border-amber-500/30 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="inputOwnerPin" class="text-xs font-bold text-amber-300">رمز قفل المالك (PIN)</label>
+                        <input id="inputOwnerPin" type="password" inputmode="numeric" dir="ltr" maxlength="12" placeholder="بدون تغيير" class="w-28 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 focus:border-amber-400 font-code text-xs text-center text-white outline-none">
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] text-slate-300">إعادة قفل البطاقة للزوار الآن</span>
+                        <button type="button" onclick="lockOwnerMode()" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 font-bold text-xs transition">
+                            قفل الآن
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Images Controls -->
+                <div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="document.getElementById('avatarFileInput').click()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300">
+                            صورة شخصية
+                        </button>
+                        <button type="button" onclick="resetAvatarImage()" class="px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-[11px] text-slate-400">
+                            إزالة
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="document.getElementById('coverFileInput').click()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300">
+                            صورة غلاف
+                        </button>
+                        <button type="button" onclick="resetCoverImage()" class="px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-[11px] text-slate-400">
+                            افتراضي
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-2 space-y-2">
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-[#00f0ff] hover:brightness-105 text-slate-950 font-extrabold text-xs transition">
+                        حفظ التغييرات
+                    </button>
+                    <button type="button" onclick="exportHtmlFile()" class="w-full py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs transition">
+                        تصدير ملف index.html جاهز للرفع
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'bola_ehab_nfc_card_v4';
+
+        const DEFAULT_DATA = {
+          "name": "THEPROF💜البروفيسور",
+          "bio": "طالب حاسبات وذكاء اصطناعي",
+          "phone": "+201032001778",
+          "whatsapp": "201032001778",
+          "instapay": "bolaehab17@instapay",
+          "instapayLink": "https://ipn.eg/S/bolaehab17/instapay/4Mnzxz",
+          "vodafone": "01032001778",
+          "email": "bolaehab16@gmail.com",
+          "instagram": "eng.poulaehab",
+          "facebook": "https://www.facebook.com/share/1EM1qsxm7U/",
+          "tiktok": "bola.ehab_kadis",
+          "avatar": "data:image/jpeg;base64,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",
+          "cover": "",
+          "locked": true,
+          "ownerPinHash": "2b6d70cc49c1a28ce52ca41c5d40f034b0630df34a210f7de07a6fe9aed73afe"
+};
+
+        let profile = { ...DEFAULT_DATA };
+
+        function loadProfile() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    profile = { ...DEFAULT_DATA, ...parsed };
+                }
+            } catch (err) {
+                console.warn('Could not load saved profile:', err);
+            }
+            if (typeof profile.locked !== 'boolean') profile.locked = true;
+            if (!profile.ownerPin && !profile.ownerPinHash) profile.ownerPinHash = '2b6d70cc49c1a28ce52ca41c5d40f034b0630df34a210f7de07a6fe9aed73afe';
+            renderProfile();
+        }
+
+        function saveProfile() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+            } catch (err) {
+                console.warn('Could not save profile:', err);
+            }
+        }
+
+        function applyLockState() {
+            const isLocked = profile.locked !== false;
+            const pill = document.getElementById('lockStatusPill');
+            const publicRow = document.getElementById('publicActionRow');
+            const ownerRow = document.getElementById('ownerActionRow');
+            const bannerCtrl = document.getElementById('ownerBannerControls');
+            const avatarBtn = document.getElementById('ownerAvatarBtn');
+
+            if (isLocked) {
+                pill.textContent = 'PIN LOCKED';
+                pill.className = 'absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-slate-950/85 hover:bg-slate-900 border border-amber-500/40 text-amber-300 font-code text-[10px] font-bold backdrop-blur-sm transition';
+                publicRow.classList.remove('hidden');
+                publicRow.classList.add('grid');
+                ownerRow.classList.add('hidden');
+                ownerRow.classList.remove('grid');
+                bannerCtrl.classList.add('hidden');
+                bannerCtrl.classList.remove('flex');
+                avatarBtn.classList.add('hidden');
+                avatarBtn.classList.remove('flex');
+            } else {
+                pill.textContent = 'OWNER UNLOCKED';
+                pill.className = 'absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-emerald-950/85 hover:bg-emerald-900 border border-emerald-400/50 text-emerald-300 font-code text-[10px] font-bold backdrop-blur-sm transition';
+                publicRow.classList.add('hidden');
+                publicRow.classList.remove('grid');
+                ownerRow.classList.remove('hidden');
+                ownerRow.classList.add('grid');
+                bannerCtrl.classList.remove('hidden');
+                bannerCtrl.classList.add('flex');
+                avatarBtn.classList.remove('hidden');
+                avatarBtn.classList.add('flex');
+            }
+        }
+
+        function handleLockPillClick() {
+            if (profile.locked !== false) {
+                openPinModal();
+            } else {
+                openEditModal();
+            }
+        }
+
+        function handleAvatarFallbackClick() {
+            if (!profile.avatar && profile.locked !== false) {
+                openPinModal();
+            }
+        }
+
+        function openPinModal() {
+            const input = document.getElementById('pinInput');
+            const err = document.getElementById('pinErrorText');
+            input.value = '';
+            err.classList.add('hidden');
+            openModal('pinModal');
+            setTimeout(() => input.focus(), 60);
+        }
+
+
+        async function sha256Hex(str) {
+            if (window.crypto && window.crypto.subtle) {
+                const buf = new TextEncoder().encode(str);
+                const hashBuf = await window.crypto.subtle.digest('SHA-256', buf);
+                return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+            return str;
+        }
+        async function verifyOwnerPin(event) {
+            event.preventDefault();
+            const entered = document.getElementById('pinInput').value.trim();
+            const err = document.getElementById('pinErrorText');
+            let isValid = false;
+
+            if (profile.ownerPin) {
+                isValid = (entered === String(profile.ownerPin).trim());
+            } else if (profile.ownerPinHash) {
+                const enteredHash = await sha256Hex(entered);
+                isValid = (enteredHash === profile.ownerPinHash || entered === profile.ownerPinHash);
+            }
+
+            if (isValid) {
+                err.classList.add('hidden');
+                profile.locked = false;
+                saveProfile();
+                applyLockState();
+                closeModal('pinModal');
+                showToast('تم فتح وضع المالك');
+            } else {
+                err.classList.remove('hidden');
+            }
+        }
+
+        function lockOwnerMode() {
+            profile.locked = true;
+            saveProfile();
+            applyLockState();
+            closeModal('editModal');
+            showToast('تم قفل البطاقة للزوار');
+        }
+
+        function normalizeHandle(val, domainPrefix, stripAt = true) {
+            const trimmed = (val || '').trim();
+            if (!trimmed) return '';
+            if (/^https?:\/\//i.test(trimmed)) return trimmed;
+            const cleaned = trimmed
+                .replace(new RegExp(`^https?:\/\/(www\.)?${domainPrefix}\/`, 'i'), '')
+                .replace(/^\/+/, '');
+            const handle = stripAt ? cleaned.replace(/^@+/, '') : cleaned.replace(/^@+/, '');
+            return `https://${domainPrefix}/${stripAt ? handle : '@' + handle}`;
+        }
+
+        function getInstaPayUrl() {
+            const custom = (profile.instapayLink || '').trim();
+            if (/^https?:\/\//i.test(custom)) return custom;
+            const rawHandle = (profile.instapay || 'bolaehab').trim();
+            const userPart = rawHandle.replace(/@instapay$/i, '').replace(/^@/, '').trim() || 'bolaehab';
+            return `https://ipn.eg/S/${encodeURIComponent(userPart)}/instapay`;
+        }
+
+        function renderProfile() {
+            document.getElementById('profileName').textContent = profile.name || DEFAULT_DATA.name;
+            document.getElementById('profileBio').textContent = profile.bio || DEFAULT_DATA.bio;
+
+            // InstaPay
+            const ipaClean = (profile.instapay || 'bolaehab@instapay').trim();
+            const ipaFormatted = ipaClean.includes('@') ? ipaClean : `${ipaClean}@instapay`;
+            const ipaUrl = getInstaPayUrl();
+            document.getElementById('instapayDisplay').textContent = ipaFormatted;
+            document.getElementById('instapayLink').href = ipaUrl;
+            document.getElementById('instapayOpenBtn').href = ipaUrl;
+
+            // Vodafone Cash
+            const vodaDigits = (profile.vodafone || '01000000000').replace(/[^0-9]/g, '');
+            const ussdCode = `*9*7*${vodaDigits}#`;
+            const telHref = `tel:*9*7*${vodaDigits}%23`;
+            document.getElementById('vodafoneDisplay').textContent = profile.vodafone || '01000000000';
+            document.getElementById('modalVodafoneNumber').textContent = profile.vodafone || '01000000000';
+            document.getElementById('modalVodafoneCode').textContent = ussdCode;
+            document.getElementById('modalVodafoneDial').href = telHref;
+
+            // Gmail
+            const emailVal = (profile.email || 'bola.ehab@gmail.com').trim();
+            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailVal)}`;
+            document.getElementById('emailDisplay').textContent = emailVal;
+            document.getElementById('gmailLink').href = gmailUrl;
+            document.getElementById('gmailComposeBtn').href = gmailUrl;
+
+            // WhatsApp
+            const waDigits = (profile.whatsapp || '201000000000').replace(/[^0-9]/g, '');
+            document.getElementById('whatsappLink').href = `https://wa.me/${waDigits}`;
+            document.getElementById('whatsappDisplay').textContent = `+${waDigits}`;
+
+            // Instagram
+            const igHandle = (profile.instagram || 'bolaehab').trim().replace(/^@+/, '');
+            document.getElementById('instagramLink').href = normalizeHandle(igHandle, 'instagram.com', true);
+            document.getElementById('instagramDisplay').textContent = `@${igHandle.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/+$/, '')}`;
+
+            // Facebook
+            const fbHandle = (profile.facebook || 'bolaehab').trim().replace(/^@+/, '');
+            document.getElementById('facebookLink').href = normalizeHandle(fbHandle, 'facebook.com', true);
+            document.getElementById('facebookDisplay').textContent = fbHandle.replace(/^https?:\/\/(www\.)?facebook\.com\//i, '').replace(/\/+$/, '');
+
+            // TikTok
+            const ttHandle = (profile.tiktok || 'bolaehab').trim().replace(/^@+/, '');
+            document.getElementById('tiktokLink').href = normalizeHandle(ttHandle, 'tiktok.com', false);
+            document.getElementById('tiktokDisplay').textContent = `@${ttHandle.replace(/^https?:\/\/(www\.)?tiktok\.com\/@?/i, '').replace(/\/+$/, '')}`;
+
+            // Avatar Image
+            const avatarImg = document.getElementById('avatarImg');
+            const avatarFallback = document.getElementById('avatarFallback');
+            if (profile.avatar) {
+                avatarImg.src = profile.avatar;
+                avatarImg.classList.remove('hidden');
+                avatarFallback.classList.add('hidden');
+            } else {
+                avatarImg.src = '';
+                avatarImg.classList.add('hidden');
+                avatarFallback.classList.remove('hidden');
+            }
+
+            // Cover Image
+            const coverImg = document.getElementById('coverImg');
+            const defaultBannerSvg = document.getElementById('defaultBannerSvg');
+            if (profile.cover) {
+                coverImg.src = profile.cover;
+                coverImg.classList.remove('hidden');
+                defaultBannerSvg.classList.add('hidden');
+            } else {
+                coverImg.src = '';
+                coverImg.classList.add('hidden');
+                defaultBannerSvg.classList.remove('hidden');
+            }
+
+            applyLockState();
+        }
+
+        function handleImageUpload(event, type) {
+            if (profile.locked !== false) {
+                openPinModal();
+                event.target.value = '';
+                return;
+            }
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+
+                    if (type === 'avatar') {
+                        const size = 320;
+                        canvas.width = size;
+                        canvas.height = size;
+                        const side = Math.min(img.width, img.height);
+                        const sx = (img.width - side) / 2;
+                        const sy = (img.height - side) / 2;
+                        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+                        profile.avatar = canvas.toDataURL('image/jpeg', 0.82);
+                        showToast('تم تحديث الصورة الشخصية');
+                    } else {
+                        const targetW = 860;
+                        const targetH = 300;
+                        canvas.width = targetW;
+                        canvas.height = targetH;
+                        const targetRatio = targetW / targetH;
+                        const srcRatio = img.width / img.height;
+                        let sx = 0, sy = 0, sw = img.width, sh = img.height;
+                        if (srcRatio > targetRatio) {
+                            sw = img.height * targetRatio;
+                            sx = (img.width - sw) / 2;
+                        } else {
+                            sh = img.width / targetRatio;
+                            sy = (img.height - sh) / 2;
+                        }
+                        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+                        profile.cover = canvas.toDataURL('image/jpeg', 0.82);
+                        showToast('تم تحديث صورة الغلاف');
+                    }
+
+                    saveProfile();
+                    renderProfile();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function resetAvatarImage() {
+            profile.avatar = '';
+            saveProfile();
+            renderProfile();
+            showToast('تمت إزالة الصورة الشخصية');
+        }
+
+        function resetCoverImage() {
+            profile.cover = '';
+            saveProfile();
+            renderProfile();
+            showToast('تمت استعادة خلفية الغلاف الافتراضية');
+        }
+
+        function copyString(text, label) {
+            if (!text) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast(`تم نسخ ${label}`);
+                }).catch(() => fallbackCopy(text, label));
+            } else {
+                fallbackCopy(text, label);
+            }
+        }
+
+        function fallbackCopy(text, label) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(`تم نسخ ${label}`);
+            } catch (e) {
+                showToast('تعذر النسخ');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function copyValue(key) {
+            if (key === 'instapay') {
+                copyString(document.getElementById('instapayDisplay').textContent, 'حساب InstaPay');
+            } else if (key === 'vodafone') {
+                copyString(profile.vodafone, 'رقم فودافون كاش');
+            } else if (key === 'email') {
+                copyString(profile.email, 'البريد الإلكتروني');
+            }
+        }
+
+        function copyVodafoneCode() {
+            const digits = (profile.vodafone || '01000000000').replace(/[^0-9]/g, '');
+            copyString(`*9*7*${digits}#`, 'كود تحويل فودافون كاش');
+        }
+
+        function handleInstapayClick(event) {
+            copyString(document.getElementById('instapayDisplay').textContent, 'حساب InstaPay');
+            handleExternalLinkClick(event, getInstaPayUrl());
+        }
+
+        function handleExternalLinkClick(event, url) {
+            if (window.self !== window.top && url) {
+                showToast('إذا لم يُفتح الرابط في المعاينة، فسيعمل عند النشر على المتصفح');
+            }
+        }
+
+        function openVodafoneModal() {
+            copyValue('vodafone');
+            openModal('vodafoneModal');
+        }
+
+        function openQrModal() {
+            openModal('qrModal');
+            const currentUrl = window.location.href;
+            document.getElementById('qrUrlInput').value = currentUrl;
+            const box = document.getElementById('qrCodeBox');
+            box.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(box, {
+                    text: currentUrl,
+                    width: 156,
+                    height: 156,
+                    colorDark: '#070b12',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            }
+        }
+
+        function copyQrUrl() {
+            copyString(document.getElementById('qrUrlInput').value, 'رابط الصفحة');
+        }
+
+        function openEditModal() {
+            if (profile.locked !== false) {
+                openPinModal();
+                return;
+            }
+            document.getElementById('inputName').value = profile.name;
+            document.getElementById('inputBio').value = profile.bio;
+            document.getElementById('inputPhone').value = profile.phone;
+            document.getElementById('inputWhatsapp').value = profile.whatsapp;
+            document.getElementById('inputInstapay').value = profile.instapay;
+            document.getElementById('inputInstapayLink').value = profile.instapayLink || '';
+            document.getElementById('inputVodafone').value = profile.vodafone;
+            document.getElementById('inputEmail').value = profile.email;
+            document.getElementById('inputInstagram').value = profile.instagram;
+            document.getElementById('inputFacebook').value = profile.facebook;
+            document.getElementById('inputTiktok').value = profile.tiktok;
+            document.getElementById('inputOwnerPin').value = '';
+            openModal('editModal');
+        }
+
+        function syncFormFields() {
+            profile.name = document.getElementById('inputName').value.trim() || DEFAULT_DATA.name;
+            profile.bio = document.getElementById('inputBio').value.trim();
+            profile.phone = document.getElementById('inputPhone').value.trim();
+            profile.whatsapp = document.getElementById('inputWhatsapp').value.trim();
+            profile.instapay = document.getElementById('inputInstapay').value.trim();
+            profile.instapayLink = document.getElementById('inputInstapayLink').value.trim();
+            profile.vodafone = document.getElementById('inputVodafone').value.trim();
+            profile.email = document.getElementById('inputEmail').value.trim();
+            profile.instagram = document.getElementById('inputInstagram').value.trim();
+            profile.facebook = document.getElementById('inputFacebook').value.trim();
+            profile.tiktok = document.getElementById('inputTiktok').value.trim();
+            const pinVal = document.getElementById('inputOwnerPin').value.trim();
+            if (pinVal) {
+                profile.ownerPin = pinVal;
+                delete profile.ownerPinHash;
+            }
+        }
+
+        function saveSettings(event) {
+            event.preventDefault();
+            syncFormFields();
+            saveProfile();
+            renderProfile();
+            closeModal('editModal');
+            showToast('تم حفظ التغييرات');
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function downloadVcf() {
+            const vcf = [
+                'BEGIN:VCARD',
+                'VERSION:3.0',
+                `FN;CHARSET=UTF-8:${profile.name}`,
+                `N;CHARSET=UTF-8:${profile.name};;;;`,
+                `TITLE;CHARSET=UTF-8:${profile.bio}`,
+                `TEL;TYPE=CELL,VOICE:${profile.phone}`,
+                `EMAIL;TYPE=PREF,INTERNET:${profile.email}`,
+                `URL;TYPE=Instagram:https://instagram.com/${(profile.instagram || 'bolaehab').replace(/^@/, '')}`,
+                `URL;TYPE=Facebook:https://facebook.com/${(profile.facebook || 'bolaehab').replace(/^@/, '')}`,
+                `URL;TYPE=TikTok:https://tiktok.com/@${(profile.tiktok || 'bolaehab').replace(/^@/, '')}`,
+                `NOTE;CHARSET=UTF-8:InstaPay: ${profile.instapay} | Vodafone Cash: ${profile.vodafone}`,
+                'END:VCARD'
+            ].join('\r\n');
+
+            const blob = new Blob([vcf], { type: 'text/vcard;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${profile.name || 'contact'}.vcf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('تم تحميل ملف جهة الاتصال (.vcf)');
+        }
+
+        async function exportHtmlFile() {
+            if (!document.getElementById('editModal').classList.contains('hidden')) {
+                syncFormFields();
+            }
+            const exportPayload = { ...profile, locked: true };
+            if (exportPayload.ownerPin) {
+                exportPayload.ownerPinHash = await sha256Hex(String(exportPayload.ownerPin).trim());
+                delete exportPayload.ownerPin;
+            }
+            saveProfile();
+
+            closeModal('editModal');
+            closeModal('qrModal');
+            closeModal('vodafoneModal');
+            closeModal('pinModal');
+            document.getElementById('qrCodeBox').innerHTML = '';
+
+            let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const serialized = JSON.stringify(exportPayload, null, 12);
+            html = html.replace(
+                /const DEFAULT_DATA = \{[\s\S]*?\};/,
+                `const DEFAULT_DATA = ${serialized};`
+            );
+
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('تم تصدير index.html بالوضع المقفل');
+        }
+
+        let toastTimer;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-3');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2400);
+        }
+
+        function initMatrix() {
+            const canvas = document.getElementById('matrixCanvas');
+            const ctx = canvas.getContext('2d');
+            const glyphs = '01AISEC<>/{}[]#$*+='.split('');
+            const fontSize = 14;
+            let columns = 0;
+            let drops = [];
+
+            function setupSize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                columns = Math.max(1, Math.floor(canvas.width / fontSize));
+                drops = Array(columns).fill(1);
+            }
+
+            setupSize();
+            window.addEventListener('resize', setupSize);
+
+            setInterval(() => {
+                ctx.fillStyle = 'rgba(7, 11, 18, 0.14)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.font = `${fontSize}px "JetBrains Mono", monospace`;
+
+                for (let i = 0; i < drops.length; i++) {
+                    const char = glyphs[Math.floor(Math.random() * glyphs.length)];
+                    ctx.fillStyle = i % 3 === 0 ? '#00f0ff' : '#10b981';
+                    ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+                }
+            }, 55);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadProfile();
+            initMatrix();
+        });
+    </script>
+
+</body></html>
